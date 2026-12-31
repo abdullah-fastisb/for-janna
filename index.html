@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>For You</title>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{height:100%;background:#08071a}
+  body{min-height:100%;font-family:'Cormorant Garamond',Georgia,serif;color:#fdf1e7;text-align:center;overflow:hidden;
+       background:radial-gradient(circle at 50% 30%,#4a1d5c,#1a0f38 55%,#08071a)}
+  canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+  .float{position:fixed;bottom:-40px;color:#ff8fb4;pointer-events:none;animation:rise linear forwards}
+  @keyframes rise{to{transform:translateY(-115vh) rotate(40deg);opacity:0}}
+  .scene{position:fixed;inset:0;z-index:2;display:flex;overflow-y:auto;padding:24px 20px;
+         opacity:0;visibility:hidden;transform:scale(.92);transition:.8s}
+  .scene.on{opacity:1;visibility:visible;transform:none}
+  .inner{margin:auto;width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;gap:20px}
+  h1,h2,.script{font-family:'Great Vibes',cursive;font-weight:400;color:#ffd9a0;text-shadow:0 0 18px rgba(255,190,120,.5)}
+  h1{font-size:3.2rem;line-height:1.15} h2{font-size:2.5rem}
+  p{font-size:1.3rem}
+  button{font-family:inherit;font-weight:600;font-size:1.2rem;cursor:pointer;border:0;border-radius:40px;padding:13px 32px;
+         color:#3a1033;background:linear-gradient(90deg,#ffd9a0,#ff9fbf);box-shadow:0 0 24px rgba(255,160,190,.55)}
+  .heart{font-size:5rem;color:#ff8fb4;animation:beat 1.4s infinite}
+  @keyframes beat{0%,100%{transform:scale(1)}20%{transform:scale(1.2)}}
+  #frames{position:relative;width:min(70vw,280px,36vh);aspect-ratio:3/4}
+  .polaroid{position:absolute;inset:0;background:#fffaf3;padding:10px;border-radius:5px;
+            box-shadow:0 14px 34px rgba(0,0,0,.5),0 0 40px rgba(255,143,180,.35);
+            opacity:0;transform:translateX(110%) rotate(18deg);transition:transform 1.2s,opacity 1.2s}
+  .polaroid.now{opacity:1;transform:rotate(-3deg);animation:drift 4s ease-in-out infinite alternate}
+  .polaroid.past{transform:translateX(-110%) rotate(-18deg)}
+  @keyframes drift{from{translate:0 -6px;rotate:-1deg}to{translate:0 8px;rotate:4deg}}
+  .photo{width:100%;height:100%;overflow:hidden}
+  .photo img{width:100%;height:100%;object-fit:cover}
+  .now img{animation:zoom 6s ease-out forwards}
+  @keyframes zoom{to{transform:scale(1.15)}}
+  #envelope{font-size:7rem;cursor:pointer;animation:wiggle 2s infinite}
+  @keyframes wiggle{0%,70%,100%{rotate:0deg}78%{rotate:-9deg}86%{rotate:9deg}}
+  #paper{display:none;width:100%;background:#fffaf3;color:#4a2140;border-radius:8px;padding:28px 22px;
+         box-shadow:0 14px 34px rgba(0,0,0,.5)}
+  #letter{white-space:pre-wrap;line-height:1.6;min-height:6em}
+  #sign{font-family:'Great Vibes',cursive;font-size:2rem;margin-top:12px}
+  #bar{width:80%;height:6px;border-radius:6px;background:rgba(255,255,255,.2)}
+  #fill{width:0;height:100%;border-radius:6px;background:#ff9fbf}
+  .hidden{visibility:hidden}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+
+<section class="scene on"><div class="inner">
+  <div class="heart">&#10084;</div>
+  <h1>I have made something<br>for you, Janna</h1>
+  <p>Turn your sound on</p>
+  <button data-next>Open it</button>
+</div></section>
+
+<section class="scene"><div class="inner">
+  <div class="heart">&#10084;</div>
+  <h1 id="title"></h1>
+  <p class="script" style="font-size:2rem" id="subtitle"></p>
+  <button data-next>Read my letter</button>
+</div></section>
+
+<section class="scene"><div class="inner">
+  <h2>A letter for you</h2>
+  <div id="envelope">&#128140;</div>
+  <p id="envHint">Tap to open it</p>
+  <div id="paper"><p id="letter"></p><p id="sign"></p></div>
+  <button id="toVoice" class="hidden">Now hear my voice</button>
+</div></section>
+
+<section class="scene"><div class="inner">
+  <div id="frames"></div>
+  <div id="bar"><div id="fill"></div></div>
+  <button id="play">Pause</button>
+  <p id="status"></p>
+  <audio id="voice" preload="auto">
+    <source src="voice.m4a.mp4" type="audio/mp4">
+  </audio>
+  <button data-next>One last surprise</button>
+</div></section>
+
+<section class="scene"><div class="inner">
+  <div class="heart">&#10084;</div>
+  <h1>I love you, Janna</h1>
+  <p class="script" style="font-size:2rem">Here's to year two</p>
+  <button id="more">More fireworks</button>
+  <button id="again">See it again</button>
+</div></section>
+
+<script>
+/* ========= EDIT ONLY THIS PART ========= */
+const TITLE    = "Happy New Year, Janna";
+const SUBTITLE = "One year down, forever to go";
+const LETTER   = `Hi gudiya, this is ur baby writing u this letter pehly heheheh. Abhe new year tau nai shoro howa when im typing this, but HAPPY NEW YEAR JANNA!
+
+This was the most beautiful year of my life. It had so many ups and downs, but u were the one who was always there to get me out from everything and made my life cheerful and happy everytime.
+
+I did a lot of fuckups and made u disappointed. Im sorry for every single thing i did janna, and i promise in my new year resolution that i will become the best boyfriend, bestfriend and  the best husband u have ever imagined.
+
+Thanku for everything gudiya u have done for me. Ill be always grateful for having u in my life, and may we both achieve everything in our next year together.
+
+Heres to us, whatever the new year brings. I LOVE U SMMMMM`;
+const SIGN     = "Yours, Abd";
+const PHOTOS   = ["photo1.jpg.jpeg", "photo2.jpg.jpeg", "photo3.jpg.jpeg", "photo4.jpg.jpeg", "photo5.jpg.jpeg", "photo6.jpg.jpeg", "photo7.jpg.jpeg", "photo8.jpg.jpeg"];
+/* ======================================= */
+
+const $ = id => document.getElementById(id);
+const scenes = [...document.querySelectorAll(".scene")];
+let current = 0;
+function go(n) {
+  scenes[current].classList.remove("on");
+  current = n;
+  scenes[n].classList.add("on");
+  $("voice").pause();
+  burst(W / 2, H * .25);
+  if (n === scenes.length - 1) show(14);
+}
+document.querySelectorAll("[data-next]").forEach(b => b.onclick = () => go(current + 1));
+
+$("title").textContent = TITLE;
+$("subtitle").textContent = SUBTITLE;
+
+/* Moving photos */
+const cards = PHOTOS.map(file => {
+  const card = document.createElement("div"); card.className = "polaroid";
+  const box = document.createElement("div"); box.className = "photo";
+  const img = document.createElement("img"); img.src = file; img.alt = "";
+  box.append(img); card.append(box); $("frames").append(card);
+  return card;
+});
+let shown = 0;
+function frame(n) {
+  cards.forEach((c, i) => c.className = "polaroid" + (i === n ? " now" : i === shown ? " past" : ""));
+  shown = n;
+}
+frame(0);
+
+/* Letter */
+$("envelope").onclick = () => {
+  $("envelope").style.display = $("envHint").style.display = "none";
+  $("paper").style.display = "block";
+  let i = 0;
+  const typing = setInterval(() => {
+    $("letter").textContent = LETTER.slice(0, ++i);
+    if (i >= LETTER.length) {
+      clearInterval(typing);
+      $("sign").textContent = SIGN;
+      $("toVoice").classList.remove("hidden");
+    }
+  }, 35);
+};
+
+/* Voice message */
+const voice = $("voice");
+$("toVoice").onclick = () => {
+  go(current + 1);
+  voice.play().catch(() => { $("play").textContent = "Play"; $("status").textContent = "Tap play to listen"; });
+};
+$("play").onclick = () => {
+  if (voice.paused) voice.play().catch(() => $("status").textContent = "Voice note could not load");
+  else voice.pause();
+};
+voice.onplay = () => { $("play").textContent = "Pause"; $("status").textContent = ""; };
+voice.onpause = () => $("play").textContent = "Play";
+voice.ontimeupdate = () => $("fill").style.width = (voice.currentTime / voice.duration * 100 || 0) + "%";
+voice.onended = () => { if (current === 3) go(4); };
+setInterval(() => { if (current === 3) frame((shown + 1) % cards.length); }, 4000);
+setInterval(() => { if (current === 3 && !document.hidden) heart(); }, 200);
+
+$("more").onclick = () => show(10);
+$("again").onclick = () => location.reload();
+
+/* Floating hearts */
+function heart() {
+  const h = document.createElement("div"), t = 7 + Math.random() * 6;
+  h.className = "float"; h.innerHTML = "&#10084;";
+  h.style.left = Math.random() * 100 + "vw";
+  h.style.fontSize = 10 + Math.random() * 18 + "px";
+  h.style.opacity = .6;
+  h.style.animationDuration = t + "s";
+  document.body.append(h);
+  setTimeout(() => h.remove(), t * 1000);
+}
+setInterval(() => { if (!document.hidden) heart(); }, 700);
+
+/* Fireworks */
+const canvas = $("sky"), ctx = canvas.getContext("2d");
+let W, H, sparks = [];
+function resize() { W = canvas.width = innerWidth; H = canvas.height = innerHeight; }
+resize(); addEventListener("resize", resize);
+function burst(x, y) {
+  const hue = Math.random() * 360;
+  for (let i = 0; i < 70; i++) {
+    const a = Math.random() * Math.PI * 2, v = Math.random() * 4 + 1;
+    sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, hue });
+  }
+}
+function show(n) {
+  for (let i = 0; i < n; i++)
+    setTimeout(() => burst(W * (.15 + Math.random() * .7), H * (.1 + Math.random() * .5)), i * 300);
+}
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  sparks = sparks.filter(p => p.life > 0);
+  for (const p of sparks) {
+    p.x += p.vx; p.y += p.vy; p.vy += .035; p.vx *= .985; p.vy *= .985; p.life -= .013;
+    ctx.fillStyle = `hsla(${p.hue},100%,70%,${Math.max(p.life, 0)})`;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2); ctx.fill();
+  }
+  requestAnimationFrame(draw);
+}
+draw();
+setInterval(() => { if (!document.hidden && (current === 0 || current === scenes.length - 1)) show(1); }, 1800);
+</script>
+</body>
+</html>
